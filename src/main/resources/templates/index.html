@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Hệ Thống Quản Lý Sinh Viên</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #ff758c 100%);
+            min-height: 100vh;
+        }
+        .glass {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+        }
+    </style>
+</head>
+<body class="p-6 font-sans text-white">
+
+    <div class="max-w-6xl mx-auto">
+        <!-- Header -->
+        <div class="glass rounded-2xl p-6 mb-8 text-center shadow-2xl">
+            <h1 class="text-4xl font-extrabold tracking-wide drop-shadow-md">✨ HỆ THỐNG QUẢN LÝ SINH VIÊN ✨</h1>
+            <p class="text-purple-200 mt-2">Giao diện Spring Boot + Glassmorphic Design</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Form Thêm / Cập Nhật -->
+            <div class="glass rounded-2xl p-6 shadow-xl h-fit">
+                <h2 class="text-2xl font-bold mb-4 flex items-center gap-2">📝 Thêm Sinh Viên</h2>
+                <form id="studentForm" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Mã Sinh Viên</label>
+                        <input type="text" id="studentCode" required placeholder="Ví dụ: SV001"
+                               class="w-full px-4 py-2 rounded-xl bg-white/20 border border-white/30 text-white placeholder-purple-200 focus:outline-none focus:ring-2 focus:ring-yellow-300">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Họ và Tên</label>
+                        <input type="text" id="fullName" required placeholder="Ví dụ: Đặng Bảo Thạnh"
+                               class="w-full px-4 py-2 rounded-xl bg-white/20 border border-white/30 text-white placeholder-purple-200 focus:outline-none focus:ring-2 focus:ring-yellow-300">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Email</label>
+                        <input type="email" id="email" required placeholder="thanh@gmail.com"
+                               class="w-full px-4 py-2 rounded-xl bg-white/20 border border-white/30 text-white placeholder-purple-200 focus:outline-none focus:ring-2 focus:ring-yellow-300">
+                    </div>
+                    <button type="button" onclick="saveStudent()"
+                            class="w-full py-3 bg-gradient-to-r from-pink-500 to-rose-500 hover:from-pink-600 hover:to-rose-600 font-bold rounded-xl shadow-lg transform hover:-translate-y-0.5 transition duration-200">
+                        🚀 Lưu Thông Tin
+                    </button>
+                </form>
+            </div>
+
+            <!-- Bảng Danh Sách Sinh Viên -->
+            <div class="glass rounded-2xl p-6 shadow-xl lg:col-span-2">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold">🎓 Danh Sách Sinh Viên</h2>
+                    <button onclick="loadStudents()" class="px-4 py-2 bg-indigo-500/80 hover:bg-indigo-600 rounded-xl text-sm font-semibold transition">
+                        🔄 Làm Mới
+                    </button>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-white/20 text-yellow-300">
+                                <th class="p-3">Mã SV</th>
+                                <th class="p-3">Họ và Tên</th>
+                                <th class="p-3">Email</th>
+                                <th class="p-3 text-center">Thao Tác</th>
+                            </tr>
+                        </thead>
+                        <tbody id="studentTableBody" class="divide-y divide-white/10">
+                            <!-- Dữ liệu JS sẽ đổ vào đây -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = '/api/students';
+
+        async function loadStudents() {
+            const res = await fetch(API_URL);
+            const data = await res.json();
+            const tbody = document.getElementById('studentTableBody');
+            tbody.innerHTML = '';
+
+            data.forEach(s => {
+                tbody.innerHTML += `
+                    <tr class="hover:bg-white/10 transition">
+                        <td class="p-3 font-semibold text-yellow-200">${s.studentCode}</td>
+                        <td class="p-3 font-medium">${s.fullName}</td>
+                        <td class="p-3 text-purple-100">${s.email || ''}</td>
+                        <td class="p-3 text-center">
+                            <button onclick="deleteStudent('${s.id}')" class="px-3 py-1 bg-red-500/80 hover:bg-red-600 rounded-lg text-xs font-bold transition">
+                                🗑️ Xóa
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        async function saveStudent() {
+            const studentCode = document.getElementById('studentCode').value;
+            const fullName = document.getElementById('fullName').value;
+            const email = document.getElementById('email').value;
+
+            if (!studentCode || !fullName) {
+                alert('Vui lòng nhập đầy đủ thông tin!');
+                return;
+            }
+
+            await fetch(API_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ studentCode, fullName, email })
+            });
+
+            document.getElementById('studentForm').reset();
+            loadStudents();
+        }
+
+        async function deleteStudent(id) {
+            if (confirm('Bạn có chắc chắn muốn xóa sinh viên này?')) {
+                await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
+                loadStudents();
+            }
+        }
+
+        // Tự động tải danh sách khi mở trang
+        loadStudents();
+    </script>
+</body>
+</html>
